@@ -1309,6 +1309,7 @@ const ORDER_FIELDS=[
 const BASE_KEYS=ORDER_FIELDS.map(f=>f.key);
 const SS_MALL='스마트스토어',SS_SHIP_COL=6;
 const ESM_MALL='ESM';   /* ESM 주문서: A열=판매아이디(계정), B열=주문번호 */
+const isGSMall=m=>/^\s*(gs|지에스)/i.test(String(m||''));   /* GS홈쇼핑: 한 파일에 같은 주문번호가 여러 줄이면 모두 저장 */
 const isSSMall=m=>/^스마트스토어/.test(String(m||''));   /* 스마트스토어(에이시즈)·스마트스토어(올곧은건강) 등 */
 /* 쇼핑몰 표시: '스마트스토어(에이시즈)' → 스마트스토어 + 아래에 작은 글씨로 에이시즈 */
 function mallHtml(m,tag){
@@ -3085,7 +3086,7 @@ A.collectSave=async()=>{
       }
       continue;
     }
-    if(o.orderNo){
+    if(o.orderNo&&!isGSMall(CL.mall)){
       const lk=[o.orderNo,o.receiver,o.itemName,o.itemOption].map(norm).join('|');
       if(seenLine.has(lk)){dup++;continue;}
       seenLine.add(lk);

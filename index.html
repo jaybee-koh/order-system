@@ -5364,6 +5364,13 @@ function adSync(){
  gl=Array.isArray(S.meta.adGroups)?S.meta.adGroups.slice():[];
  adMap=Object.assign({},S.meta.adMap||{});
  actions=Array.isArray(S.meta.adActions)?S.meta.adActions.slice():[];
+ // 기존 저장 데이터의 입찰가 누락분 보정: 소재별 최신 업로드 입찰가를 우선 사용하고,
+ // 업로드 기록에 입찰가가 전혀 없을 때만 매핑에 저장된 입찰가를 사용한다.
+ const latestBid={};
+ rows.forEach(r=>{const id=String(r.cid);if(num(r.bid)>0&&(!latestBid[id]||r.date>latestBid[id].date))latestBid[id]={date:r.date,bid:num(r.bid)}});
+ const changedDates=new Set();
+ rows.forEach(r=>{if(num(r.bid)>0)return;const id=String(r.cid),b=latestBid[id]&&latestBid[id].bid>0?latestBid[id].bid:(adMap[id]&&num(adMap[id].bid)>0?num(adMap[id].bid):0);if(b>0){r.bid=b;changedDates.add(r.date)}});
+ if(changedDates.size)saveDays([...changedDates]);
  reindex();
 }
 function saveDays(ds){
@@ -5382,9 +5389,9 @@ function lastAct(cid,date,k){let b=null;actions.forEach(a=>{if(String(a.cid)===S
 function dataVal(cid,date,k){const l=BYC[String(cid)]||[];let v=0;for(const x of l){if(x.date>date)break;if(num(x[k])>0)v=num(x[k])}if(!v)for(const x of l){if(num(x[k])>0){v=num(x[k]);break}}return v}
 const LAST='9999-12-31';
 function basePrice(cid){const m=mapOf(cid);return m&&num(m.price)>0?num(m.price):dataVal(cid,LAST,'price')}
-function baseBid(cid){const m=mapOf(cid);return m&&num(m.bid)>0?num(m.bid):dataVal(cid,LAST,'bid')}
+function baseBid(cid){const d=dataVal(cid,LAST,'bid');if(d>0)return d;const m=mapOf(cid);return m&&num(m.bid)>0?num(m.bid):0}
 function priceAt(cid,date){const a=lastAct(cid,date,'priceA');if(a)return num(a.priceA);const m=mapOf(cid);if(m&&num(m.price)>0)return num(m.price);return dataVal(cid,date,'price')}
-function bidAt(cid,date){const a=lastAct(cid,date,'bidA');if(a)return num(a.bidA);const m=mapOf(cid);if(m&&num(m.bid)>0)return num(m.bid);return dataVal(cid,date,'bid')}
+function bidAt(cid,date){const a=lastAct(cid,date,'bidA');if(a)return num(a.bidA);const d=dataVal(cid,date,'bid');if(d>0)return d;const m=mapOf(cid);return m&&num(m.bid)>0?num(m.bid):0}
 const shipOf=p=>p&&p.shipFee==='미포함'?nz(p.shipAmount):0;
 function profileAt(cid,date){
  const key=cid+'|'+date;if(PC.has(key))return PC.get(key);
@@ -5745,7 +5752,7 @@ function mapCard(cid,a,pf){
 function openMap(cid){cid=String(cid);const m=mapOf(cid),p=prodOf(cid);MQ={cid,q:p?'':curName(cid),sup:'',pid:p?p.id:null,same:true,price:null,bid:null,fee:null};drawMap()}
 function mapVals(){
  const m=mapOf(MQ.cid),dP=dataVal(MQ.cid,LAST,'price'),dB=dataVal(MQ.cid,LAST,'bid');
- return {dP,dB,price:MQ.price!=null?MQ.price:(m&&num(m.price)>0?num(m.price):dP),bid:MQ.bid!=null?MQ.bid:(m&&num(m.bid)>0?num(m.bid):dB),fee:MQ.fee!=null?MQ.fee:(m&&m.fee!=null&&m.fee!==''?m.fee:(S.meta.adFee!=null?S.meta.adFee:''))};
+ return {dP,dB,price:MQ.price!=null?MQ.price:(dP>0?dP:(m&&num(m.price)>0?num(m.price):0)),bid:MQ.bid!=null?MQ.bid:(dB>0?dB:(m&&num(m.bid)>0?num(m.bid):0)),fee:MQ.fee!=null?MQ.fee:(m&&m.fee!=null&&m.fee!==''?m.fee:(S.meta.adFee!=null?S.meta.adFee:''))};
 }
 function mapResults(){
  if(!S.products.length)return '<div class="card mute">등록된 매입상품이 없습니다. 먼저 <a href="#/products/new">신규상품등록</a>을 해주세요.</div>';

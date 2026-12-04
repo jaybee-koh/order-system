@@ -884,6 +884,10 @@ table.tbl tr.chdone td b,table.tbl tr.chdone td span{opacity:.75}
 .adv .ad-table-note{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;color:var(--mute);font-size:11.5px}
 .adv .ad-table-main{font-weight:700;color:var(--ink);white-space:normal;line-height:1.45;min-width:190px}
 .adv .ad-table-sub{display:block;margin-top:3px;color:var(--mute);font-size:11px;font-weight:400}
+.adv .ad-material-link{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.adv .ad-material-link:hover .ad-table-main{color:var(--pri);text-decoration:underline;text-underline-offset:3px}
+.adv .ad-material-link:focus-visible{outline:2px solid var(--pri);outline-offset:3px;border-radius:4px}
+.adv .ad-material-link.on .ad-table-main{color:var(--pri)}
 .adv .ad-money-pos{color:var(--ok)!important;font-weight:700}.adv .ad-money-neg{color:var(--err)!important;font-weight:700}
 .adv .ad-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .adv .ad-toolbar select{min-width:135px}
@@ -5889,7 +5893,7 @@ function materialRows(list){const m={};list.forEach(r=>{const id=String(r.cid);(
 function materialsHtml(c){
  const items=materialRows(c.list),selected=matSel==='all'?null:items.find(x=>x.cid===String(matSel)),total=agg(c.list),totalProfit=strictProfit(c.list),mapped=items.filter(x=>hasProfile(x.cid)).length,unmapped=items.length-mapped;
  const status=x=>!hasProfile(x.cid)?'<span class="tag warn">손익 매핑 필요</span>':x.a.conv===0?(x.a.clk>=30?'<span class="tag r">구매 없음</span>':'<span class="tag gray">표본 부족</span>'):x.pf===null?'<span class="tag warn">손익 확인 필요</span>':x.pf>=0?'<span class="tag ok">수익</span>':'<span class="tag r">손실</span>';
- const list=items.map(x=>'<tr><td><div class="ad-table-main">'+bc(x.cid)+E(x.name)+'</div><span class="ad-table-sub">소재 ID '+E(x.cid)+'</span></td><td>'+E(x.grp)+'</td><td>'+N(x.a.imp)+'</td><td>'+N(x.a.clk)+'</td><td>'+P(x.a.ctr)+'</td><td>'+P(x.a.cvr)+'</td><td>'+W(x.a.cost)+'</td><td>'+N(x.a.conv)+'</td><td>'+W(x.a.rev)+'</td><td>'+P(x.a.roas)+'</td><td>'+(x.bep===null?'<span class="mu">-</span>':P(x.bep))+'</td><td>'+profitLabel(x.pf)+'</td><td>'+status(x)+'</td><td class="nw"><button class="btn sm '+(hasProfile(x.cid)?'':'pri')+'" data-act="adMap" data-cid="'+E(x.cid)+'">'+(hasProfile(x.cid)?'매핑 변경':'매핑')+'</button> <button class="btn sm" data-act="adAct" data-cid="'+E(x.cid)+'">Action</button></td></tr>').join('');
+ const list=items.map(x=>'<tr><td><button type="button" class="ad-material-link'+(matSel===String(x.cid)?' on':'')+'" data-act="adMatPick" data-cid="'+E(x.cid)+'" aria-pressed="'+(matSel===String(x.cid)?'true':'false')+'" title="'+E(x.name)+' 상세정보 보기"><span class="ad-table-main">'+bc(x.cid)+E(x.name)+'</span></button><span class="ad-table-sub">소재 ID '+E(x.cid)+'</span></td><td>'+E(x.grp)+'</td><td>'+N(x.a.imp)+'</td><td>'+N(x.a.clk)+'</td><td>'+P(x.a.ctr)+'</td><td>'+P(x.a.cvr)+'</td><td>'+W(x.a.cost)+'</td><td>'+N(x.a.conv)+'</td><td>'+W(x.a.rev)+'</td><td>'+P(x.a.roas)+'</td><td>'+(x.bep===null?'<span class="mu">-</span>':P(x.bep))+'</td><td>'+profitLabel(x.pf)+'</td><td>'+status(x)+'</td><td class="nw"><button class="btn sm '+(hasProfile(x.cid)?'':'pri')+'" data-act="adMap" data-cid="'+E(x.cid)+'">'+(hasProfile(x.cid)?'매핑 변경':'매핑')+'</button> <button class="btn sm" data-act="adAct" data-cid="'+E(x.cid)+'">Action</button></td></tr>').join('');
  const detail=selected?mapCard(selected.cid,selected.a,selected.pf)+actionHistory(selected.cid):'<div class="ad-empty-inline">소재 선택에서 상품을 선택하면 매입상품 매핑, 주문당 마진, 손익분기 ROAS와 조치 이력을 확인할 수 있습니다.</div>';
  const performanceCard='<div class="card"><div class="ad-section-head"><div><h3>소재별 성과 및 수익성</h3><p>광고비가 큰 순서로 정렬 · 상품별 손익분기 ROAS와 광고 차감 후 기여이익 표시</p></div></div><div class="ad-table-note"><span>구매전환은 구매완료 전환수만 사용합니다.</span><span>분석 대상 '+items.length+'개 소재</span></div><div class="tblwrap"><table class="tbl"><thead><tr><th>소재 / 상품</th><th>광고그룹</th><th>노출</th><th>클릭</th><th>CTR</th><th>구매율</th><th>광고비</th><th>구매</th><th>구매매출</th><th>ROAS</th><th>손익분기 ROAS</th><th>광고 후 이익</th><th>상태</th><th>관리</th></tr></thead><tbody>'+(list||'<tr><td colspan="14" class="mu">해당 기간에 데이터가 없습니다.</td></tr>')+'</tbody></table></div></div>';
  return '<div class="ad-kpi-row">'+miniKpi('분석 소재',items.length+'개','선택 기간 내 노출된 소재')+miniKpi('광고비',W(total.cost),'전체 소재 합계')+miniKpi('구매완료',N(total.conv)+'건','구매완료 전환 기준')+miniKpi('광고 차감 후 기여이익',totalProfit===null?'매핑 필요':W(totalProfit),totalProfit===null?'미매핑 소재 '+unmapped+'개':'매핑 완료 소재 기준',totalProfit===null?'':totalProfit>=0?'good':'bad')+'</div>'+
@@ -5959,6 +5963,7 @@ return {
  grp:el=>{grp=el.value;sel=null;rerender()},
  sel:el=>{sel=el.value;rerender()},
  mat:el=>{matSel=el.value;rerender()},
+ matPick:el=>{matSel=String(el.dataset.cid);rerender()},
  dx:el=>adModal(DXP[el.dataset.t]||''),
  bep:el=>showBepReason(el.dataset.reason),
  act:el=>openAction(el.dataset.cid),
@@ -5994,7 +5999,7 @@ ROUTES['/ads/groups']=()=>ADV.page('gp');
 ROUTES['/ads/trends']=()=>ADV.page('tr');
 ROUTES['/ads/profit']=()=>ADV.page('pf');
 ROUTES['/ads/data']=()=>ADV.page('dt');
-A.adView=el=>ADV.view(el);C.adGrp=el=>ADV.grp(el);C.adSel=el=>ADV.sel(el);C.adMat=el=>ADV.mat(el);
+A.adView=el=>ADV.view(el);C.adGrp=el=>ADV.grp(el);C.adSel=el=>ADV.sel(el);C.adMat=el=>ADV.mat(el);A.adMatPick=el=>ADV.matPick(el);
 A.adDx=el=>ADV.dx(el);A.adBep=el=>ADV.bep(el);A.adAct=el=>ADV.act(el);A.adActSave=()=>ADV.actSave();A.adActDel=el=>ADV.actDel(el);
 A.adOv=(el,e)=>{if(e&&e.target===el)closeModal();};
 A.adMap=el=>ADV.map(el);A.adMapNeed=()=>toast('먼저 옆의 소재 선택에서 매핑할 소재를 고르세요.','err');

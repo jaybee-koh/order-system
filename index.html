@@ -5899,7 +5899,9 @@ function strictBep(list){
 function profitLabel(v){return v===null?'<span class="mu">매핑 필요</span>':'<b class="'+(v>=0?'ad-money-pos':'ad-money-neg')+'">'+(v>0?'+':'')+W(v)+'</b>'}
 function miniKpi(label,value,note,cls){return '<div class="ad-kpi '+(cls||'')+'"><span>'+label+'</span><b>'+value+'</b><small>'+note+'</small></div>'}
 function materialRows(list){const m={};list.forEach(r=>{const id=String(r.cid);(m[id]=m[id]||[]).push(r)});return Object.keys(m).map(id=>{const l=m[id],a=agg(l);return{cid:id,name:l[l.length-1].name||id,grp:l[l.length-1].grp||'',list:l,a,pf:strictProfit(l),bep:strictBep(l),last:l[l.length-1]}}).sort((x,y)=>{
-  /* 소재 효율 순: 광고비 대비 광고 후 기여이익률을 우선하고, 동률이면 기여이익·ROAS 순으로 정렬합니다. 손익 매핑이 없는 소재는 맨 아래에 둡니다. */
+  /* ON 소재를 먼저 표시하고 OFF 소재는 모두 하단으로 분리합니다. 각 구역 안에서는 광고 후 기여이익률·기여이익·ROAS 순으로 정렬합니다. */
+  const onDiff=(+isOn(y.cid))-(+isOn(x.cid));
+  if(onDiff)return onDiff;
   const score=v=>v.pf===null?-Infinity:(v.a.cost>0?v.pf/v.a.cost:v.pf);
   const diff=score(y)-score(x);
   if(Number.isFinite(diff)&&Math.abs(diff)>1e-9)return diff;
@@ -5914,7 +5916,7 @@ function materialsHtml(c){
  const list=items.map(rowHtml).join('');
  const detail=selected?mapCard(selected.cid,selected.a,selected.pf)+actionHistory(selected.cid):'<div class="ad-empty-inline">소재 선택에서 상품을 선택하면 매입상품 매핑, 주문당 마진, 손익분기 ROAS와 조치 이력을 확인할 수 있습니다.</div>';
  const selectedPerformanceCard=selected?'<div class="card"><div class="ad-section-head"><div><h3>선택 소재 성과 및 수익성</h3><p>현재 선택한 소재 1개의 선택 기간 성과와 수익성을 표시합니다.</p></div><span class="tag">'+E(selected.name)+'</span></div><div class="ad-table-note"><span>구매전환은 구매완료 전환수만 사용합니다.</span><span>선택 소재 1개</span></div><div class="tblwrap"><table class="tbl"><thead><tr><th>소재 / 상품</th><th>광고그룹</th><th>노출</th><th>클릭</th><th>CTR</th><th>구매율</th><th>광고비</th><th>구매</th><th>구매매출</th><th>ROAS</th><th>손익분기 ROAS</th><th>광고 후 이익</th><th>상태</th><th>관리</th></tr></thead><tbody>'+rowHtml(selected)+'</tbody></table></div></div>':'';
- const performanceCard='<div class="card"><div class="ad-section-head"><div><h3>소재별 성과 및 수익성</h3><p>광고비 대비 광고 후 기여이익률이 높은 소재 순 · 동률이면 기여이익과 ROAS 기준</p></div></div><div class="ad-table-note"><span>구매전환은 구매완료 전환수만 사용합니다.</span><span>분석 대상 '+items.length+'개 소재</span></div><div class="tblwrap"><table class="tbl"><thead><tr><th>소재 / 상품</th><th>광고그룹</th><th>노출</th><th>클릭</th><th>CTR</th><th>구매율</th><th>광고비</th><th>구매</th><th>구매매출</th><th>ROAS</th><th>손익분기 ROAS</th><th>광고 후 이익</th><th>상태</th><th>관리</th></tr></thead><tbody>'+(list||'<tr><td colspan="14" class="mu">해당 기간에 데이터가 없습니다.</td></tr>')+'</tbody></table></div></div>';
+ const performanceCard='<div class="card"><div class="ad-section-head"><div><h3>소재별 성과 및 수익성</h3><p>ON 소재 우선 표시 · OFF 소재는 맨 아래 배치 · 각 구역은 광고비 대비 광고 후 기여이익률 순</p></div></div><div class="ad-table-note"><span>구매전환은 구매완료 전환수만 사용합니다.</span><span>분석 대상 '+items.length+'개 소재</span></div><div class="tblwrap"><table class="tbl"><thead><tr><th>소재 / 상품</th><th>광고그룹</th><th>노출</th><th>클릭</th><th>CTR</th><th>구매율</th><th>광고비</th><th>구매</th><th>구매매출</th><th>ROAS</th><th>손익분기 ROAS</th><th>광고 후 이익</th><th>상태</th><th>관리</th></tr></thead><tbody>'+(list||'<tr><td colspan="14" class="mu">해당 기간에 데이터가 없습니다.</td></tr>')+'</tbody></table></div></div>';
  return '<div class="ad-kpi-row">'+miniKpi('분석 소재',items.length+'개','선택 기간 내 노출된 소재')+miniKpi('광고비',W(total.cost),'전체 소재 합계')+miniKpi('구매완료',N(total.conv)+'건','구매완료 전환 기준')+miniKpi('광고 차감 후 기여이익',totalProfit===null?'매핑 필요':W(totalProfit),totalProfit===null?'미매핑 소재 '+unmapped+'개':'매핑 완료 소재 기준',totalProfit===null?'':totalProfit>=0?'good':'bad')+'</div>'+
  (unmapped?unmappedNotice():'')+detail+selectedPerformanceCard+performanceCard;
 }

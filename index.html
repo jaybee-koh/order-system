@@ -5915,6 +5915,64 @@ function materialRows(list){const m={};list.forEach(r=>{const id=String(r.cid);(
   if(x.pf!==null&&y.pf!==null&&y.pf!==x.pf)return y.pf-x.pf;
   return y.a.roas-x.a.roas;
 })}
+/* ----- 소재별 액션 제안 (규칙 기반) ----- */
+function adviceCard(sel){
+ const cid=String(sel.cid),all=BYC[cid]||[],A=agg(all);if(!all.length)return '';
+ const on=isOn(cid),mapped=hasProfile(cid),h=mapped?latestProfile(cid):null,um=h?unitMargin(h):0,price=h?num(h.price):0,bid=h?num(h.bid):0;
+ const dayImp=A.imp/(A.n||1),beUnit=bid>0?bid:A.cpc,beClk=um>0&&beUnit>0?um/beUnit:0,beCvr=beClk>0?100/beClk:0;
+ const pf=mapped?strictProfit(all):null,bep=mapped?(strictBep(all)||profileBep(h)):0,qi=all[all.length-1].qi;
+ const conf=A.clk>=100?'높음':A.clk>=30?'보통':'낮음';
+ const lastDate=all[all.length-1].date,la=actions.filter(a=>String(a.cid)===cid).sort((x,y)=>x.date<y.date?1:-1)[0];
+ const dd=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+ const ev=[],steps=[],extra=[];let v;
+ const add=(t,c)=>ev.push([t,c||'var(--pri)']);
+ const V=(label,cls,color,head)=>({label,cls,color,head});
+ add('누적 '+A.n+'일 · 노출 '+N(A.imp)+' · 클릭 '+N(A.clk)+' · 광고비 '+W(A.cost)+' · 구매 '+N(A.conv)+'건 (표본 신뢰도 '+conf+')','#8794a6');
+ if(la){const d=dd(la.date,lastDate);if(d<=3&&d>=0)add('최근 조치('+la.date+')가 D+'+d+'입니다. 효과가 쌓이는 3일 전에는 추가 변경을 보류하세요.','var(--warn)')}
+ if(!mapped){
+  v=V('매핑 필요','w','var(--warn)','매입상품과 매핑되지 않아 손익을 판단할 수 없습니다.');
+  steps.push('선택 소재 카드의 <b>매핑하기</b>로 매입상품을 연결합니다.','연결되면 이 박스가 손익분기 클릭·중단 기준까지 계산해 제안합니다.');
+ }else if(um<=0){
+  v=V('광고 중단 · 가격 재검토','r','var(--err)','주문 1건당 마진이 마이너스('+W(um)+')라서, 광고비를 쓰기 전부터 팔수록 손해입니다.');
+  add('판매가 '+W(price)+' − 매입가 '+W(h.cost)+' − 배송비 '+W(h.shipping)+' − 수수료 '+W(price*num(h.fee)/100)+' = '+W(um),'var(--err)');
+  steps.push('광고를 끕니다(Action에 OFF 기록).','판매가를 올리거나 매입가·배송비 조건을 바꿔 주문당 마진이 플러스가 된 뒤에 재개합니다.');
+ }else{
+  add('주문당 마진 '+W(um)+' · 손익분기 클릭 '+beClk.toFixed(1)+'회('+(bid>0?'입찰가 '+W(bid):'실제 CPC '+W(A.cpc))+' 기준) · 손익분기 전환율 약 '+beCvr.toFixed(1)+'%');
+  if(!on){
+   const was=pf!==null&&pf>=0;
+   v=V(was?'현재 OFF · 재개 검토':'현재 OFF · 유지','w',was?'var(--ok)':'#8794a6',was?'중단 상태지만 누적 손익이 '+W(pf)+'로 흑자였습니다.':'이미 중단된 소재입니다. 누적 손익 '+(pf===null?'미산출':W(pf))+'.');
+   steps.push(was?'시즌·재고·가격이 그대로라면 낮은 입찰가로 재개해 3일간 손익을 확인합니다.':'특별한 사유(가격 인하, 상품 개선)가 없으면 계속 꺼둡니다.');
+  }else if(!A.conv){
+   const lim=Math.log(.05)/Math.log(1-1/Math.max(beClk,1.01)),stopClk=Math.max(30,Math.ceil(lim)),p0=beClk>1?Math.pow(1-1/beClk,A.clk):1,left=Math.max(0,stopClk-A.clk);
+   add('손익분기 전환율로 팔리는 상품이라면 클릭 '+N(A.clk)+'회에 구매 0건일 확률은 약 '+(p0*100).toFixed(0)+'%입니다.',p0<.05?'var(--err)':'var(--warn)');
+   if(A.clk<30){v=V('관찰 · 표본 수집','',  '#8794a6','클릭 '+N(A.clk)+'회로는 판단하기 이릅니다.');steps.push('클릭 30회까지 '+N(30-A.clk)+'회 더 모읍니다. 그 전에는 입찰가·상품 조건을 바꾸지 않습니다.')}
+   else if(p0<.05){v=V('중단 권고','r','var(--err)','클릭 '+N(A.clk)+'회(손익분기 클릭의 '+(A.clk/beClk).toFixed(1)+'배)에도 구매가 없고, 누적 손실은 '+W(A.cost)+'입니다.');steps.push('광고를 중단하고 Action에 OFF를 기록합니다(이후 효과분석에서 막은 손실을 확인할 수 있습니다).','다시 켜려면 대표이미지·상품명·가격을 먼저 바꾼 뒤 낮은 입찰가로 재시작합니다.')}
+   else if(A.clk>=beClk){v=V('개선 후 마지막 관찰','w','var(--warn)','손익분기 클릭을 넘겼는데 구매가 없습니다. 이 상태로 오래 두면 손실만 늘어납니다.');steps.push('지금 대표이미지·상품명·가격·혜택 중 하나를 바꾸고 Action에 기록합니다.','클릭 '+N(stopClk)+'회(약 '+N(left)+'회 더, 광고비 약 '+W(left*A.cpc)+')까지 구매가 없으면 중단합니다.')}
+   else{v=V('관찰','','#8794a6','아직 손익분기 클릭('+beClk.toFixed(0)+'회) 이내라 판단을 보류합니다.');steps.push('클릭 '+N(Math.ceil(beClk)-A.clk)+'회 더 쌓일 때까지 유지합니다.','그때도 구매가 없으면 이미지·상품명 개선, 클릭 '+N(stopClk)+'회까지 없으면 중단합니다.')}
+  }else{
+   const loss=pf!==null&&pf<0,need=A.cost>0&&bep>0?1-(A.rev/(bep/100))/A.cost:0;
+   add('구매 '+N(A.conv)+'건 · ROAS '+P(A.roas)+' vs 손익분기 '+P(bep)+' · 누적 손익 '+(pf===null?'미산출':W(pf)),loss?'var(--err)':'var(--ok)');
+   if(!loss&&A.conv>=2&&A.roas>=bep*1.25){v=V('확장 후보','ok','var(--ok)','손익분기보다 ROAS가 25% 이상 높고 구매가 반복되고 있습니다.');steps.push('입찰가 또는 예산을 10~20%만 올리고 Action에 기록합니다.','3~5일 뒤 ROAS가 손익분기 위에 있으면 한 번 더, 아래로 내려가면 원복합니다.')}
+   else if(!loss){v=V('유지','ok','var(--ok)',A.conv<2?'흑자지만 구매가 1건뿐이라 우연일 수 있습니다.':'손익분기를 넘기고 있습니다.');steps.push('입찰가·상세페이지를 그대로 두고 지켜봅니다.','구매 2건 이상 누적되고 ROAS 여유가 25% 이상이면 확장을 검토합니다.')}
+   else if(A.clk<30){v=V('관찰','','#8794a6','적자지만 클릭 '+N(A.clk)+'회로는 표본이 부족합니다.');steps.push('클릭 30회 이상 쌓일 때까지 유지합니다.')}
+   else if(need>.4){v=V('중단·가격 재검토','r','var(--err)','손익분기에 맞추려면 입찰가를 '+Math.round(need*100)+'% 이상 내려야 해서, 입찰 조정만으로는 어렵습니다.');steps.push('판매가·매입가를 재검토하거나 광고를 중단합니다.','입찰을 크게 내리면 노출이 급감할 수 있어 소폭 인하는 효과가 적습니다.')}
+   else{const nb=bid>0?Math.max(10,Math.round(bid*(1-need)/10)*10):0;v=V('입찰가 인하','w','var(--warn)','ROAS가 손익분기에 못 미쳐 적자입니다. 입찰가를 약 '+Math.max(1,Math.round(need*100))+'% 낮추면 목표에 근접합니다.');steps.push((nb?'입찰가 '+W(bid)+' → 약 '+W(nb)+'으로 조정':'입찰가를 약 '+Math.round(need*100)+'% 인하')+'하고 Action에 기록합니다.','3~7일 뒤 ROAS와 노출 변화를 확인합니다(전환율이 유지된다는 가정의 추정치이며, 노출이 줄 수 있습니다).')}
+  }
+  if(on){
+   if(dayImp>=500&&A.ctr<.5)extra.push('CTR '+P(A.ctr)+'로 낮음 → 대표이미지·상품명·가격·혜택 문구부터 개선');
+   else if(A.clk>=1&&dayImp<100)extra.push('일 노출 '+N(Math.round(dayImp))+'회로 적음 → 입찰가·키워드 노출 여부 확인');
+   if(qi&&qi<=3)extra.push('품질지수 '+qi+' → 상품명·카테고리·이미지 개선으로 노출 효율 확인');
+   if(price>0&&um/price<.15)extra.push('마진율 '+(um/price*100).toFixed(1)+'%로 얇음 → 작은 변동에도 적자 전환, 판매가·매입가 조정 여지 확인');
+  }
+ }
+ const cm={r:'var(--err)',w:'var(--warn)',ok:'var(--ok)'};
+ return '<div class="card"><div class="ad-section-head"><div><h3>선택 소재 액션 제안</h3><p>누적 업로드 데이터와 손익 매핑을 기준으로 한 규칙 기반 제안입니다. 자동으로 광고를 변경하지 않습니다.</p></div><span class="tag '+v.cls+'" style="font-size:14px;padding:5px 12px">'+E(v.label)+'</span></div>'+
+ '<div class="stins"><div class="i" style="--c:'+v.color+'"><b>판정</b><span><strong>'+E(v.head)+'</strong></span></div></div>'+
+ '<div class="asec">근거</div><div class="stins">'+ev.map(x=>'<div class="i" style="--c:'+x[1]+'"><b>·</b><span>'+E(x[0])+'</span></div>').join('')+'</div>'+
+ '<div class="asec">실행 순서</div><ol style="margin:6px 0 10px 20px;line-height:1.7">'+steps.map(s=>'<li>'+(/<b>/.test(s)?s:E(s))+'</li>').join('')+'</ol>'+
+ (extra.length?'<div class="asec">추가 점검</div><ul style="margin:6px 0 10px 20px;line-height:1.7">'+extra.map(s=>'<li>'+E(s)+'</li>').join('')+'</ul>':'')+
+ '<div class="row" style="margin-top:6px"><button type="button" class="btn sm pri" data-act="adAct" data-cid="'+E(cid)+'">Action 기록하기</button><span class="mu small" style="margin-left:10px">중단 기준은 "손익분기 전환율로 팔리는 상품이면 이 정도 무구매는 5% 미만 확률"일 때입니다. 시즌·경쟁·가격 변화는 반영하지 못합니다.</span></div></div>';
+}
 function materialsHtml(c){
  const items=materialRows(c.list),selected=matSel==='all'?null:items.find(x=>x.cid===String(matSel)),total=agg(c.list),totalProfit=strictProfit(c.list),mapped=items.filter(x=>hasProfile(x.cid)).length,unmapped=items.length-mapped;
  const status=x=>!hasProfile(x.cid)?'<span class="tag warn">손익 매핑 필요</span>':x.a.conv===0?(x.a.clk>=30?'<span class="tag r">구매 없음</span>':'<span class="tag gray">표본 부족</span>'):x.pf===null?'<span class="tag warn">손익 확인 필요</span>':x.pf>=0?'<span class="tag ok">수익</span>':'<span class="tag r">손실</span>';
@@ -5924,7 +5982,7 @@ function materialsHtml(c){
  const selectedPerformanceCard=selected?'<div class="card"><div class="ad-section-head"><div><h3>선택 소재 성과 및 수익성</h3><p>현재 선택한 소재 1개의 선택 기간 성과와 수익성을 표시합니다.</p></div><span class="tag">'+E(selected.name)+'</span></div><div class="ad-table-note"><span>구매전환은 구매완료 전환수만 사용합니다.</span><span>선택 소재 1개</span></div><div class="tblwrap"><table class="tbl"><thead><tr><th>소재 / 상품</th><th>광고그룹</th><th>노출</th><th>클릭</th><th>CTR</th><th>구매율</th><th>광고비</th><th>구매</th><th>구매매출</th><th>ROAS</th><th>손익분기 ROAS</th><th>광고 후 이익</th><th>상태</th><th>관리</th></tr></thead><tbody>'+rowHtml(selected)+'</tbody></table></div></div>':'';
  const performanceCard='<div class="card"><div class="ad-section-head"><div><h3>소재별 성과 및 수익성</h3><p>ON 소재 우선 표시 · OFF 소재는 맨 아래 배치 · 각 구역은 광고비 대비 광고 후 기여이익률 순</p></div></div><div class="ad-table-note"><span>구매전환은 구매완료 전환수만 사용합니다.</span><span>분석 대상 '+items.length+'개 소재</span></div><div class="tblwrap"><table class="tbl"><thead><tr><th>소재 / 상품</th><th>광고그룹</th><th>노출</th><th>클릭</th><th>CTR</th><th>구매율</th><th>광고비</th><th>구매</th><th>구매매출</th><th>ROAS</th><th>손익분기 ROAS</th><th>광고 후 이익</th><th>상태</th><th>관리</th></tr></thead><tbody>'+(list||'<tr><td colspan="14" class="mu">해당 기간에 데이터가 없습니다.</td></tr>')+'</tbody></table></div></div>';
  return '<div class="ad-kpi-row">'+miniKpi('분석 소재',items.length+'개','선택 기간 내 노출된 소재')+miniKpi('광고비',W(total.cost),'전체 소재 합계')+miniKpi('구매완료',N(total.conv)+'건','구매완료 전환 기준')+miniKpi('광고 차감 후 기여이익',totalProfit===null?'매핑 필요':W(totalProfit),totalProfit===null?'미매핑 소재 '+unmapped+'개':'매핑 완료 소재 기준',totalProfit===null?'':totalProfit>=0?'good':'bad')+'</div>'+
- (unmapped?unmappedNotice():'')+detail+selectedPerformanceCard+performanceCard;
+ (unmapped?unmappedNotice():'')+detail+selectedPerformanceCard+(selected?adviceCard(selected):'')+performanceCard;
 }
 function groupsHtml(c){
  const gm={};c.list.forEach(r=>(gm[r.grp]=gm[r.grp]||[]).push(r));const entries=Object.keys(gm).map(name=>({name,list:gm[name],a:agg(gm[name]),pf:strictProfit(gm[name]),bep:strictBep(gm[name]),materials:new Set(gm[name].map(r=>String(r.cid))).size})).sort((a,b)=>b.a.cost-a.a.cost);

@@ -5456,7 +5456,13 @@ const LAST='9999-12-31';
 function basePrice(cid){const m=mapOf(cid);return m&&num(m.price)>0?num(m.price):dataVal(cid,LAST,'price')}
 function baseBid(cid){const d=dataVal(cid,LAST,'bid');if(d>0)return d;const m=mapOf(cid);return m&&num(m.bid)>0?num(m.bid):0}
 function priceAt(cid,date){const a=lastAct(cid,date,'priceA');if(a)return num(a.priceA);const m=mapOf(cid);if(m&&num(m.price)>0)return num(m.price);return dataVal(cid,date,'price')}
-function bidAt(cid,date){const a=lastAct(cid,date,'bidA');if(a){let ud='';for(const x of (BYC[String(cid)]||[])){if(x.date>date)break;if(num(x.bid)>0)ud=x.date}if(!(ud&&ud>=a.date))return num(a.bidA)}const d=dataVal(cid,date,'bid');if(d>0)return d;const m=mapOf(cid);return m&&num(m.bid)>0?num(m.bid):0}
+function bidAt(cid,date){
+ // 입찰가는 사용자가 조치 이력/매핑에서 직접 입력한 값보다 업로드 광고데이터를 우선한다.
+ // 해당 기준일까지 업로드된 입찰가가 있으면 가장 최근 데이터 값을 사용한다.
+ const d=dataVal(cid,date,'bid');if(d>0)return d;
+ const a=lastAct(cid,date,'bidA');if(a&&num(a.bidA)>0)return num(a.bidA);
+ const m=mapOf(cid);return m&&num(m.bid)>0?num(m.bid):0;
+}
 const shipOf=p=>p&&p.shipFee==='미포함'?nz(p.shipAmount):0;
 function profileAt(cid,date){
  const key=cid+'|'+date;if(PC.has(key))return PC.get(key);

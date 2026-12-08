@@ -6047,19 +6047,50 @@ function profitHtml(c){
 function legacyLocal(){try{const r=JSON.parse(localStorage.getItem('adrows')||'[]');return Array.isArray(r)?r.filter(x=>x&&x.cid&&x.date):[]}catch(e){return []}}
 function dataTab(){const ds=[...new Set(rows.map(r=>r.date+'|'+r.grp))].sort().reverse(),dd=[...new Set(rows.map(r=>r.date))].sort(),lg=legacyLocal();
 return (lg.length?'<div class="notice"><b>이 브라우저에 예전 광고그룹 분석실 데이터가 있습니다</b> · 실적 '+N(lg.length)+'행. 서버로 가져오면 다른 PC에서도 볼 수 있습니다(같은 날짜·소재는 덮어씀). <button class="btn sm pri" data-act="adLegacy" style="margin-left:6px">서버로 가져오기</button></div>':'')+
-'<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">데이터 업로드</h3><span class="grow"></span><span class="mu small">'+(dd.length?'저장된 실적 <b>'+dd.length+'일치</b> · 소재 '+uniqueMaterials().length+'개 · 최근 '+dd[dd.length-1]:'저장된 실적 없음')+'</span></div><div class="bar" style="margin-top:12px"><select id="ad-gs" data-chg="adGs"><option value="" selected>새 광고그룹 직접 입력</option>'+gl.map(g=>'<option>'+E(g)+'</option>').join('')+'</select><input id="ad-gn" type="text" placeholder="새 광고그룹 이름"><label class="mu" style="margin-left:8px">날짜 직접 지정(선택)</label><input type="date" id="ad-od"></div><div class="mu small" style="margin-top:8px">파일에 광고그룹 정보가 없어 올릴 때 직접 지정합니다. 한 번 입력한 그룹은 다음 접속 때도 목록에 남습니다. 날짜를 비워두면 파일명의 날짜(소재_목록_YYYYMMDD)를 씁니다.</div></div><div class="drop" id="ad-dz"><b>광고그룹 목록 엑셀을 끌어놓거나 눌러서 선택</b><div class="mu">여러 파일 동시 업로드 가능 · 같은 날짜는 덮어씁니다</div></div><input id="ad-fi" type="file" multiple accept=".xlsx,.xls,.csv" class="hide" data-chg="adFile">'+
+'<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">데이터 업로드</h3><span class="grow"></span><span class="mu small">'+(dd.length?'저장된 실적 <b>'+dd.length+'일치</b> · 소재 '+uniqueMaterials().length+'개 · 최근 '+dd[dd.length-1]:'저장된 실적 없음')+'</span></div><div class="bar" style="margin-top:12px"><select id="ad-gs" data-chg="adGs"><option value="" selected>새 광고그룹 직접 입력</option>'+gl.map(g=>'<option>'+E(g)+'</option>').join('')+'</select><input id="ad-gn" type="text" placeholder="새 광고그룹 이름"><label class="mu" style="margin-left:8px">날짜 직접 지정(선택)</label><input type="date" id="ad-od"></div><div class="mu small" style="margin-top:8px">파일에 광고그룹 정보가 없어 올릴 때 직접 지정합니다. 한 번 입력한 그룹은 다음 접속 때도 목록에 남습니다. 날짜를 비워두면 파일명의 날짜(소재_목록_YYYYMMDD)를 씁니다. <b>토스 광고 성과 보고서</b>는 파일 안에 일자가 있어 날짜 지정 없이 올리면 되고, 광고그룹은 위에서 선택·입력한 이름으로 저장됩니다.</div></div><div class="drop" id="ad-dz"><b>네이버 소재 목록 · 토스 광고 성과 보고서 엑셀을 끌어놓거나 눌러서 선택</b><div class="mu">여러 파일 동시 업로드 가능 · 같은 날짜·광고그룹은 덮어씁니다 · 파일 형식은 자동으로 알아봅니다</div></div><input id="ad-fi" type="file" multiple accept=".xlsx,.xls,.csv" class="hide" data-chg="adFile">'+
 (log.length?'<div class="card" style="margin:12px 0">'+log.map(x=>'<div style="padding:4px 0">'+x+'</div>').join('')+'</div>':'')+
 '<div class="notice" style="margin:12px 0"><b>주의</b> 엑셀 안에는 날짜가 없고 파일명 날짜는 다운로드한 날입니다. 어제 실적을 오늘 받는 식이면 위 날짜 지정으로 실적일을 넣어야 일별 분석이 맞습니다. 또한 이 파일이 해당 날짜 하루치 실적이어야 일·주·월 합산이 정확합니다(누적 기간으로 내려받으면 중복 집계됩니다). 판매가는 <b>소재</b> 칸에서, 입찰가는 <b>입찰가</b> 열이 있으면 그 값을 읽습니다.</div>'+
 '<div class="tblwrap" style="margin-bottom:12px"><table class="tbl"><tr><th>날짜 · 광고그룹</th><th>소재 수</th><th>광고비</th><th></th></tr>'+(ds.map(d=>{const dd2=d.split('|')[0],gg=d.split('|')[1],l=rows.filter(r=>r.date==dd2&&r.grp==gg);return '<tr><td>'+dd2+' · '+E(gg)+'</td><td>'+l.length+'개</td><td>'+W(l.reduce((s,r)=>s+r.cost,0))+'</td><td><button class="btn sm danger" data-act="adDel" data-d="'+dd2+'" data-g="'+E(gg)+'">삭제</button></td></tr>'}).join('')||'<tr><td colspan="4" class="mu">없음</td></tr>')+'</table></div>'+
 '<div class="card"><h3>백업 / 복원</h3><div class="bar"><button class="btn" data-act="adBk">백업 복사</button><span class="mu small" id="ad-bm">광고 데이터·매핑·조치 기록을 클립보드로 복사합니다. 예전 분석실의 백업 내용도 아래에 붙여넣어 복원할 수 있습니다.</span></div><textarea id="ad-rt" rows="3" style="width:100%" placeholder="백업 내용을 여기에 붙여넣고 복원"></textarea><div style="margin-top:8px"><button class="btn pri" data-act="adRs">복원</button></div></div>'}
 function bidCol(h){const t=h.map(x=>String(x).replace(/\s/g,'').toLowerCase()),bad=x=>/변경|제안|추천|순위|유형|방식|타입|type|전략|기대|평균/.test(x);let i=t.findIndex(x=>x==='입찰가');if(i<0)i=t.findIndex(x=>/입찰가/.test(x)&&!bad(x));if(i<0)i=t.findIndex(x=>/입찰(금액|가격|단가|액)/.test(x)&&!bad(x));if(i<0)i=t.findIndex(x=>/입찰|bid|maxcpc|최대cpc/.test(x)&&!bad(x));return i}
+/* ----- 토스 광고 성과 보고서: 형식 자동 인식 · 일별 행으로 변환 ----- */
+const tossKey=x=>String(x==null?'':x).replace(/\s/g,'');
+function tossHeaderRow(a0){return a0.findIndex((r,k)=>k<15&&r.some(x=>tossKey(x)==='광고ID')&&r.some(x=>tossKey(x)==='집행광고비'))}
+function tossDate(v){
+ const f=d=>d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
+ if(v instanceof Date&&!isNaN(v))return f(new Date(Date.UTC(v.getFullYear(),v.getMonth(),v.getDate())));
+ if(typeof v==='number'&&v>20000&&v<80000)return f(new Date(Math.round((v-25569)*864e5)));
+ const m=String(v||'').trim().match(/(\d{4})\D{0,2}(\d{1,2})\D{0,2}(\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';
+}
+function parseToss(a0,hr,grp){
+ const a=a0.slice(hr),h=(a[0]||[]).map(tossKey),ix=n=>h.indexOf(tossKey(n));
+ const need=['일자','광고 ID','노출수','클릭수','집행 광고비'].filter(n=>ix(n)<0);if(need.length)return{err:'필요한 열이 없습니다: '+need.join(', ')};
+ const g=(r,n)=>{const i=ix(n);return i<0?0:num(r[i])},t=(r,n)=>{const i=ix(n);return i<0?'':String(r[i]==null?'':r[i]).trim()};
+ const out=[];let bad=0;
+ a.slice(1).forEach(r=>{
+  const ad=t(r,'광고 ID'),date=tossDate(r[ix('일자')]);if(!ad){return}if(!date){bad++;return}
+  const opt=t(r,'옵션 ID'),name=t(r,'광고')||[t(r,'상품'),t(r,'옵션')].filter(Boolean).join(', ')||ad,qty=g(r,'총 전환 판매수량'),ord=g(r,'총 전환 주문건수'),rev=g(r,'총 전환 거래액');
+  out.push({date,grp:grp,cid:'toss-'+ad+(opt?'-'+opt:''),name,price:qty>0&&rev>0?Math.round(rev/qty):0,bid:0,status:'',qi:0,imp:g(r,'노출수'),clk:g(r,'클릭수'),cost:g(r,'집행 광고비'),tconv:ord,trev:rev,conv:ord,rev:rev});
+ });
+ return{rows:out,bad};
+}
 async function up(fs){
  log=[];const od=$('#ad-od')&&$('#ad-od').value,gs=($('#ad-gs')&&$('#ad-gs').value)||(($('#ad-gn')&&$('#ad-gn').value)||'').trim();
- if(!gs){log.push('<span class="tag r">실패</span> 광고그룹을 선택하거나 입력하세요');rerender();return}
  try{await loadLib(XLSX_URL)}catch(e){log.push('<span class="tag r">실패</span> '+E(e.message));rerender();return}
- if(!gl.includes(gs)){gl.push(gs);setMeta('adGroups',gl.slice())}
  const before=new Set(rows.map(r=>String(r.cid))),touched=[];
- for(const f of fs){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),a0=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}),hr=Math.max(0,a0.findIndex((r,i)=>i<15&&r.some(x=>String(x).replace(/\s/g,'')==='소재ID'))),a=a0.slice(hr),hRaw=(a[0]||[]).map(x=>String(x).trim()),h=hRaw.map(x=>x.replace(/\s/g,'')),ix=n=>h.indexOf(n.replace(/\s/g,'')),ib=bidCol(h);
+ for(const f of fs){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),a0=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}),th=tossHeaderRow(a0);
+  if(th>=0){if(!gs){log.push('<span class="tag r">실패</span> '+E(f.name)+': 토스 보고서도 광고그룹을 선택하거나 입력해야 합니다(일자는 파일에서 읽습니다)');continue}
+   if(!gl.includes(gs)){gl.push(gs);setMeta('adGroups',gl.slice())}
+   const T=parseToss(a0,th,gs);if(T.err){log.push('<span class="tag r">실패</span> '+E(f.name)+': 토스 보고서 '+E(T.err));continue}
+   if(!T.rows.length){log.push('<span class="tag r">실패</span> '+E(f.name)+': 읽을 수 있는 데이터 행이 없습니다'+(T.bad?' (일자 형식 오류 '+T.bad+'행)':''));continue}
+   const byD={};T.rows.forEach(r=>{(byD[r.date]=byD[r.date]||[]).push(r)});let nrm=0;
+   Object.keys(byD).sort().forEach(d=>{const l=byD[d],gset=new Set(l.map(r=>r.grp)),ids=new Set(l.map(r=>r.cid)),nb=rows.length;rows=rows.filter(r=>!(r.date===d&&(gset.has(r.grp)||ids.has(String(r.cid)))));nrm+=nb-rows.length;rows=rows.concat(l);touched.push(d)});
+   const ds=Object.keys(byD).sort(),tc=T.rows.reduce((q,r)=>q+r.cost,0),gn=[...new Set(T.rows.map(r=>r.grp))];
+   log.push('<span class="tag ok">완료</span> '+E(f.name)+' → <b>토스</b> '+ds[0]+(ds.length>1?' ~ '+ds[ds.length-1]+' ('+ds.length+'일)':'')+' · ['+E(gn.join(', '))+'] 광고 '+new Set(T.rows.map(r=>r.cid)).size+'개 · '+T.rows.length+'행 · 광고비 '+W(tc)+' 반영'+(nrm>T.rows.length?' <span class="mu small">(같은 날짜·그룹의 기존 '+nrm+'행 교체)</span>':'')+(T.bad?' <span class="tag w">일자 오류 '+T.bad+'행 제외</span>':''));
+   continue}
+  if(!gs){log.push('<span class="tag r">실패</span> '+E(f.name)+': 네이버 소재 목록은 광고그룹을 선택하거나 입력해야 합니다');continue}
+  if(!gl.includes(gs)){gl.push(gs);setMeta('adGroups',gl.slice())}
+  const hr=Math.max(0,a0.findIndex((r,i)=>i<15&&r.some(x=>String(x).replace(/\s/g,'')==='소재ID'))),a=a0.slice(hr),hRaw=(a[0]||[]).map(x=>String(x).trim()),h=hRaw.map(x=>x.replace(/\s/g,'')),ix=n=>h.indexOf(n.replace(/\s/g,'')),ib=bidCol(h);
   if(ix('소재 ID')<0||ix('노출수')<0){log.push('<span class="tag r">실패</span> '+E(f.name)+': 소재 목록 형식이 아닙니다(소재_목록 파일을 올려주세요)');continue}
   const m=f.name.match(/(\d{4})(\d{2})(\d{2})/),dt=od||(m?m[1]+'-'+m[2]+'-'+m[3]:localDate());
   const nr=a.slice(1).filter(r=>String(r[ix('소재 ID')]).trim()).map(r=>{const q=pc(String(r[ix('소재')]));return {date:dt,grp:gs,cid:String(r[ix('소재 ID')]).trim(),name:q.name,price:q.price,bid:ib>=0?num(r[ib]):0,status:String(r[ix('상태')]),qi:num(r[ix('품질지수')]),imp:num(r[ix('노출수')]),clk:num(r[ix('클릭수')]),cost:num(r[ix('총비용')]),tconv:num(r[ix('총 전환수')]),trev:num(r[ix('총 전환매출액')]),conv:num(r[ix('구매완료 전환수')]),rev:num(r[ix('구매완료 전환매출액')])}});

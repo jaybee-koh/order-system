@@ -5771,6 +5771,7 @@ function after(){
   const dz=$('#ad-dz'),fi=$('#ad-fi');
   if(dz&&fi){dz.addEventListener('click',()=>fi.click());dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('h')});dz.addEventListener('dragleave',()=>dz.classList.remove('h'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('h');up(e.dataTransfer.files)})}
  }
+ if(tab==='mat'&&$('#adMat14')){if(window.Chart)draw14();else loadLib(CHART_URL).then(draw14).catch(e=>{const c=$('#adMat14');if(c)c.parentNode.innerHTML='<div class="mu small" style="padding:20px">'+E(e.message)+'</div>'})}
  if((tab==='an'||tab==='tr')&&ANC){
   const draw=()=>{
    if(tab==='an'){
@@ -5915,6 +5916,32 @@ function materialRows(list){const m={};list.forEach(r=>{const id=String(r.cid);(
   if(x.pf!==null&&y.pf!==null&&y.pf!==x.pf)return y.pf-x.pf;
   return y.a.roas-x.a.roas;
 })}
+/* ----- 선택 소재 최근 14일 추이 (노출=막대, 클릭=초록 선, 전환=파랑 선) ----- */
+let M14=null;
+function trend14(sel){
+ const cid=String(sel.cid),end=rows.length?rows[rows.length-1].date:null;if(!end)return '';
+ const days=[];for(let i=13;i>=0;i--){const d=new Date(end+'T00:00:00');d.setDate(d.getDate()-i);days.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}
+ const by={};(BYC[cid]||[]).forEach(r=>{const x=by[r.date]=by[r.date]||{imp:0,clk:0,conv:0};x.imp+=num(r.imp);x.clk+=num(r.clk);x.conv+=num(r.conv)});
+ const imp=days.map(d=>(by[d]||{}).imp||0),clk=days.map(d=>(by[d]||{}).clk||0),conv=days.map(d=>(by[d]||{}).conv||0),got=days.filter(d=>by[d]).length;
+ M14={L:days.map(d=>d.slice(5)),imp,clk,conv};
+ const sm=a=>a.reduce((q,x)=>q+x,0);
+ return '<div class="card"><div class="ad-section-head"><div><h3>최근 14일 추이</h3><p>'+E(days[0])+' ~ '+E(days[13])+' · 노출수(막대) · 클릭수(초록 선) · 전환수(파란 선)</p></div><span class="tag">14일 합계 노출 '+N(sm(imp))+' · 클릭 '+N(sm(clk))+' · 구매 '+N(sm(conv))+'건</span></div><div class="cv"><canvas id="adMat14"></canvas></div><p class="hnote">전환수는 구매완료 전환수입니다. 업로드 데이터가 없는 날은 0으로 표시됩니다(이 기간 데이터가 있는 날 '+got+'일). 선택한 기간·광고그룹과 관계없이 가장 최근 업로드일 기준 14일입니다.</p></div>';
+}
+function draw14(){
+ const el=$('#adMat14');if(!el||!M14)return;if(ch.adMat14)ch.adMat14.destroy();
+ const tx=getComputedStyle(document.documentElement).getPropertyValue('--mute')||'#888';Chart.defaults.color=tx.trim();Chart.defaults.font.family='Pretendard,-apple-system,system-ui,sans-serif';
+ const G='#22a559',B='#2f6fe4';
+ ch.adMat14=new Chart(el,{data:{labels:M14.L,datasets:[
+  {type:'bar',label:'노출수',data:M14.imp,backgroundColor:'rgba(135,148,166,.32)',borderColor:'rgba(135,148,166,.7)',borderWidth:1,borderRadius:4,yAxisID:'y',order:3},
+  {type:'line',label:'클릭수',data:M14.clk,borderColor:G,backgroundColor:G,pointBackgroundColor:G,pointRadius:3,borderWidth:2.5,tension:.25,yAxisID:'y1',order:1},
+  {type:'line',label:'전환수',data:M14.conv,borderColor:B,backgroundColor:B,pointBackgroundColor:B,pointRadius:3.5,borderWidth:2.5,tension:.25,yAxisID:'y2',order:2}]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{
+   x:{grid:{display:false}},
+   y:{beginAtZero:true,ticks:{maxTicksLimit:5},grid:{color:'rgba(24,39,56,.07)'},title:{display:true,text:'노출수'}},
+   y1:{position:'right',beginAtZero:true,ticks:{maxTicksLimit:5,color:G,precision:0},grid:{drawOnChartArea:false},title:{display:true,text:'클릭수',color:G}},
+   y2:{position:'right',beginAtZero:true,suggestedMax:3,ticks:{maxTicksLimit:5,color:B,precision:0,stepSize:1},grid:{drawOnChartArea:false},title:{display:true,text:'전환수',color:B}}},
+  plugins:{legend:{labels:{boxWidth:10,usePointStyle:true,padding:14}},tooltip:{backgroundColor:'#17212f',borderColor:'#17212f',borderWidth:1,padding:10}}}});
+}
 /* ----- 소재별 액션 제안 (규칙 기반) ----- */
 function adviceCard(sel){
  const cid=String(sel.cid),all=BYC[cid]||[],A=agg(all);if(!all.length)return '';
@@ -5982,7 +6009,7 @@ function materialsHtml(c){
  const selectedPerformanceCard=selected?'<div class="card"><div class="ad-section-head"><div><h3>선택 소재 성과 및 수익성</h3><p>현재 선택한 소재 1개의 선택 기간 성과와 수익성을 표시합니다.</p></div><span class="tag">'+E(selected.name)+'</span></div><div class="ad-table-note"><span>구매전환은 구매완료 전환수만 사용합니다.</span><span>선택 소재 1개</span></div><div class="tblwrap"><table class="tbl"><thead><tr><th>소재 / 상품</th><th>광고그룹</th><th>노출</th><th>클릭</th><th>CTR</th><th>구매율</th><th>광고비</th><th>구매</th><th>구매매출</th><th>ROAS</th><th>손익분기 ROAS</th><th>광고 후 이익</th><th>상태</th><th>관리</th></tr></thead><tbody>'+rowHtml(selected)+'</tbody></table></div></div>':'';
  const performanceCard='<div class="card"><div class="ad-section-head"><div><h3>소재별 성과 및 수익성</h3><p>ON 소재 우선 표시 · OFF 소재는 맨 아래 배치 · 각 구역은 광고비 대비 광고 후 기여이익률 순</p></div></div><div class="ad-table-note"><span>구매전환은 구매완료 전환수만 사용합니다.</span><span>분석 대상 '+items.length+'개 소재</span></div><div class="tblwrap"><table class="tbl"><thead><tr><th>소재 / 상품</th><th>광고그룹</th><th>노출</th><th>클릭</th><th>CTR</th><th>구매율</th><th>광고비</th><th>구매</th><th>구매매출</th><th>ROAS</th><th>손익분기 ROAS</th><th>광고 후 이익</th><th>상태</th><th>관리</th></tr></thead><tbody>'+(list||'<tr><td colspan="14" class="mu">해당 기간에 데이터가 없습니다.</td></tr>')+'</tbody></table></div></div>';
  return '<div class="ad-kpi-row">'+miniKpi('분석 소재',items.length+'개','선택 기간 내 노출된 소재')+miniKpi('광고비',W(total.cost),'전체 소재 합계')+miniKpi('구매완료',N(total.conv)+'건','구매완료 전환 기준')+miniKpi('광고 차감 후 기여이익',totalProfit===null?'매핑 필요':W(totalProfit),totalProfit===null?'미매핑 소재 '+unmapped+'개':'매핑 완료 소재 기준',totalProfit===null?'':totalProfit>=0?'good':'bad')+'</div>'+
- (unmapped?unmappedNotice():'')+detail+selectedPerformanceCard+(selected?adviceCard(selected):'')+performanceCard;
+ (unmapped?unmappedNotice():'')+detail+selectedPerformanceCard+(selected?trend14(selected)+adviceCard(selected):'')+performanceCard;
 }
 function groupsHtml(c){
  const gm={};c.list.forEach(r=>(gm[r.grp]=gm[r.grp]||[]).push(r));const entries=Object.keys(gm).map(name=>({name,list:gm[name],a:agg(gm[name]),pf:strictProfit(gm[name]),bep:strictBep(gm[name]),materials:new Set(gm[name].map(r=>String(r.cid))).size})).sort((a,b)=>b.a.cost-a.a.cost);

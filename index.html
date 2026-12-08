@@ -6050,6 +6050,7 @@ function drawGp14(){
  mk('adGp3',[line('클릭수',G14.clk,G,{yAxisID:'y'}),{type:'bar',label:'구매건수',data:G14.conv,backgroundColor:'rgba(47,111,228,.4)',yAxisID:'y1'}],{x,y:{beginAtZero:true,grid,ticks:{precision:0}},y1:{position:'right',beginAtZero:true,suggestedMax:3,ticks:{precision:0},grid:{drawOnChartArea:false}}});
 }
 function gpAnalysis(){
+ if(grp==='all')return '';
  const days=gpDays(14),set=new Set(days),cut=days[7],gm={};
  filt().forEach(r=>{if(set.has(r.date))(gm[r.grp]=gm[r.grp]||[]).push(r)});
  const names=Object.keys(gm).sort((a,b)=>agg(gm[b]).cost-agg(gm[a]).cost);if(!names.length)return '';

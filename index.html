@@ -5465,7 +5465,7 @@ const LAST='9999-12-31';
 /* 업로드 파일에 판매가가 없을 때(토스 등) 쓰는 매입상품 판매가: 오픈마켓판매가 → 특가 → 종합몰판매가 → 정상가 */
 function prodSell(p){const e=p?effPrices(p):null;return e?num(e.open||e.sp||e.mall||e.normal):0}
 /* 토스·CJ온스타일은 입찰가를 직접 정하지 않으므로 클릭당 비용 평균(광고비 합 ÷ 클릭 합)을 입찰가로 사용 */
-const isToss=cid=>/^(toss|cj)-/.test(String(cid));
+const isToss=cid=>/^(toss|cj|lo)-/.test(String(cid));
 function tossCpc(list){const m={};list.forEach(r=>{if(!isToss(r.cid))return;const x=m[r.cid]||(m[r.cid]={cost:0,clk:0});x.cost+=num(r.cost);x.clk+=num(r.clk)});const o={};Object.keys(m).forEach(k=>{if(m[k].clk>0)o[k]=Math.round(m[k].cost/m[k].clk)});return o}
 function basePrice(cid){const m=mapOf(cid);return m&&num(m.price)>0?num(m.price):dataVal(cid,LAST,'price')}
 function baseBid(cid){const d=dataVal(cid,LAST,'bid');if(d>0)return d;const m=mapOf(cid);return m&&num(m.bid)>0?num(m.bid):0}
@@ -6131,7 +6131,7 @@ function profitHtml(c){
 function legacyLocal(){try{const r=JSON.parse(localStorage.getItem('adrows')||'[]');return Array.isArray(r)?r.filter(x=>x&&x.cid&&x.date):[]}catch(e){return []}}
 function dataTab(){const ds=[...new Set(rows.map(r=>r.date+'|'+r.grp))].sort().reverse(),dd=[...new Set(rows.map(r=>r.date))].sort(),lg=legacyLocal();
 return (lg.length?'<div class="notice"><b>이 브라우저에 예전 광고그룹 분석실 데이터가 있습니다</b> · 실적 '+N(lg.length)+'행. 서버로 가져오면 다른 PC에서도 볼 수 있습니다(같은 날짜·소재는 덮어씀). <button class="btn sm pri" data-act="adLegacy" style="margin-left:6px">서버로 가져오기</button></div>':'')+
-'<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">데이터 업로드</h3><span class="grow"></span><span class="mu small">'+(dd.length?'저장된 실적 <b>'+dd.length+'일치</b> · 소재 '+uniqueMaterials().length+'개 · 최근 '+dd[dd.length-1]:'저장된 실적 없음')+'</span></div><div class="bar" style="margin-top:12px"><select id="ad-gs" data-chg="adGs"><option value="" selected>새 광고그룹 직접 입력</option>'+gl.map(g=>'<option>'+E(g)+'</option>').join('')+'</select><input id="ad-gn" type="text" placeholder="새 광고그룹 이름"><label class="mu" style="margin-left:8px">날짜 직접 지정(CJ온스타일은 필수)</label><input type="date" id="ad-od"></div><div class="mu small" style="margin-top:8px">파일에 광고그룹 정보가 없어 올릴 때 직접 지정합니다. 한 번 입력한 그룹은 다음 접속 때도 목록에 남습니다. 날짜를 비워두면 파일명의 날짜(소재_목록_YYYYMMDD)를 씁니다. <b>CJ온스타일 광고 성과 리포트</b>는 광고그룹과 날짜를 모두 지정해 올립니다. <b>토스 광고 성과 보고서</b>는 파일 안에 일자가 있어 날짜 지정 없이 올리면 되고, 광고그룹은 위에서 선택·입력한 이름으로 저장됩니다.</div></div><div class="drop" id="ad-dz"><b>네이버 소재 목록 · 토스 광고 성과 보고서 엑셀을 끌어놓거나 눌러서 선택</b><div class="mu">여러 파일 동시 업로드 가능 · 같은 날짜·광고그룹은 덮어씁니다 · 파일 형식은 자동으로 알아봅니다</div></div><input id="ad-fi" type="file" multiple accept=".xlsx,.xls,.csv" class="hide" data-chg="adFile">'+
+'<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">데이터 업로드</h3><span class="grow"></span><span class="mu small">'+(dd.length?'저장된 실적 <b>'+dd.length+'일치</b> · 소재 '+uniqueMaterials().length+'개 · 최근 '+dd[dd.length-1]:'저장된 실적 없음')+'</span></div><div class="bar" style="margin-top:12px"><select id="ad-gs" data-chg="adGs"><option value="" selected>새 광고그룹 직접 입력</option>'+gl.map(g=>'<option>'+E(g)+'</option>').join('')+'</select><input id="ad-gn" type="text" placeholder="새 광고그룹 이름"><label class="mu" style="margin-left:8px">날짜 직접 지정(CJ온스타일·롯데온은 필수)</label><input type="date" id="ad-od"></div><div class="mu small" style="margin-top:8px">파일에 광고그룹 정보가 없어 올릴 때 직접 지정합니다. 한 번 입력한 그룹은 다음 접속 때도 목록에 남습니다. 날짜를 비워두면 파일명의 날짜(소재_목록_YYYYMMDD)를 씁니다. <b>CJ온스타일 광고 성과 리포트</b>와 <b>롯데온 클릭광고 상품별 리포트(CSV)</b>는 광고그룹과 날짜를 모두 지정해 올립니다(롯데온은 하루치 리포트로 내려받으세요). <b>토스 광고 성과 보고서</b>는 파일 안에 일자가 있어 날짜 지정 없이 올리면 되고, 광고그룹은 위에서 선택·입력한 이름으로 저장됩니다.</div></div><div class="drop" id="ad-dz"><b>네이버 소재 목록 · 토스·CJ온스타일 리포트 · 롯데온 클릭광고 리포트(CSV)를 끌어놓거나 눌러서 선택</b><div class="mu">여러 파일 동시 업로드 가능 · 같은 날짜·광고그룹은 덮어씁니다 · 파일 형식은 자동으로 알아봅니다</div></div><input id="ad-fi" type="file" multiple accept=".xlsx,.xls,.csv" class="hide" data-chg="adFile">'+
 (log.length?'<div class="card" style="margin:12px 0">'+log.map(x=>'<div style="padding:4px 0">'+x+'</div>').join('')+'</div>':'')+
 '<div class="notice" style="margin:12px 0"><b>주의</b> 엑셀 안에는 날짜가 없고 파일명 날짜는 다운로드한 날입니다. 어제 실적을 오늘 받는 식이면 위 날짜 지정으로 실적일을 넣어야 일별 분석이 맞습니다. 또한 이 파일이 해당 날짜 하루치 실적이어야 일·주·월 합산이 정확합니다(누적 기간으로 내려받으면 중복 집계됩니다). 판매가는 <b>소재</b> 칸에서, 입찰가는 <b>입찰가</b> 열이 있으면 그 값을 읽습니다.</div>'+
 '<div class="tblwrap" style="margin-bottom:12px"><table class="tbl"><tr><th>날짜 · 광고그룹</th><th>소재 수</th><th>광고비</th><th></th></tr>'+(ds.map(d=>{const dd2=d.split('|')[0],gg=d.split('|')[1],l=rows.filter(r=>r.date==dd2&&r.grp==gg);return '<tr><td>'+dd2+' · '+E(gg)+'</td><td>'+l.length+'개</td><td>'+W(l.reduce((s,r)=>s+r.cost,0))+'</td><td><button class="btn sm danger" data-act="adDel" data-d="'+dd2+'" data-g="'+E(gg)+'">삭제</button></td></tr>'}).join('')||'<tr><td colspan="4" class="mu">없음</td></tr>')+'</table></div>'+
@@ -6174,11 +6174,27 @@ function parseCj(a0,hr,grp,date){
  const cpc=tossCpc(out);out.forEach(r=>{r.bid=cpc[r.cid]||0});
  return{rows:out};
 }
+/* ----- 롯데온 클릭광고 상품별 리포트(CSV, CP949): 광고그룹·날짜는 업로드할 때 직접 지정 ----- */
+function loHeaderRow(a0){return a0.findIndex((r,k)=>{if(k>=15)return false;const h=r.map(tossKey);return h.includes('판매자상품번호')&&h.some(x=>x.startsWith('노출수'))&&h.some(x=>x.startsWith('총소진비용'))})}
+function parseLo(a0,hr,grp,date){
+ const h=a0[hr].map(tossKey),ix=n=>h.findIndex(x=>x.startsWith(n));
+ const need=['판매자상품번호','노출수','클릭수','총소진비용'].filter(n=>ix(n)<0);if(need.length)return{err:'필요한 열이 없습니다: '+need.join(', ')};
+ const g=(r,n)=>{const i=ix(n);return i<0?0:num(r[i])},out=[];
+ a0.slice(hr+1).forEach(r=>{
+  const id=String(r[ix('판매자상품번호')]==null?'':r[ix('판매자상품번호')]).trim();if(!id)return;
+  const ord=g(r,'구매전환수'),rev=g(r,'구매전환금액');
+  out.push({date,grp,cid:'lo-'+id,name:String(r[ix('판매자상품명')]||'').trim()||id,price:ord>0&&rev>0?Math.round(rev/ord):0,bid:0,status:'',qi:0,imp:g(r,'노출수'),clk:g(r,'클릭수'),cost:g(r,'총소진비용'),tconv:ord,trev:rev,conv:ord,rev});
+ });
+ const cpc=tossCpc(out);out.forEach(r=>{r.bid=cpc[r.cid]||0});
+ return{rows:out};
+}
 async function up(fs){
  log=[];const od=$('#ad-od')&&$('#ad-od').value,gs=($('#ad-gs')&&$('#ad-gs').value)||(($('#ad-gn')&&$('#ad-gn').value)||'').trim();
  try{await loadLib(XLSX_URL)}catch(e){log.push('<span class="tag r">실패</span> '+E(e.message));rerender();return}
  const before=new Set(rows.map(r=>String(r.cid))),touched=[];
- for(const f of fs){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),a0=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}),th=tossHeaderRow(a0);
+ for(const f of fs){try{const buf=await f.arrayBuffer(),hd=new Uint8Array(buf.slice(0,4)),isBin=(hd[0]===0x50&&hd[1]===0x4B)||(hd[0]===0xD0&&hd[1]===0xCF);
+  let a0;if(isBin){const wb=XLSX.read(buf,{type:'array'});a0=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}else{a0=parseCSV(decodeText(buf))}
+  const th=tossHeaderRow(a0);
   if(th>=0){if(!gs){log.push('<span class="tag r">실패</span> '+E(f.name)+': 토스 보고서도 광고그룹을 선택하거나 입력해야 합니다(일자는 파일에서 읽습니다)');continue}
    if(!gl.includes(gs)){gl.push(gs);setMeta('adGroups',gl.slice())}
    const T=parseToss(a0,th,gs);if(T.err){log.push('<span class="tag r">실패</span> '+E(f.name)+': 토스 보고서 '+E(T.err));continue}
@@ -6187,6 +6203,13 @@ async function up(fs){
    Object.keys(byD).sort().forEach(d=>{const l=byD[d],gset=new Set(l.map(r=>r.grp)),ids=new Set(l.map(r=>r.cid)),nb=rows.length;rows=rows.filter(r=>!(r.date===d&&(gset.has(r.grp)||ids.has(String(r.cid)))));nrm+=nb-rows.length;rows=rows.concat(l);touched.push(d)});
    const ds=Object.keys(byD).sort(),tc=T.rows.reduce((q,r)=>q+r.cost,0),gn=[...new Set(T.rows.map(r=>r.grp))];
    log.push('<span class="tag ok">완료</span> '+E(f.name)+' → <b>토스</b> '+ds[0]+(ds.length>1?' ~ '+ds[ds.length-1]+' ('+ds.length+'일)':'')+' · ['+E(gn.join(', '))+'] 광고 '+new Set(T.rows.map(r=>r.cid)).size+'개 · '+T.rows.length+'행 · 광고비 '+W(tc)+' 반영'+(nrm>T.rows.length?' <span class="mu small">(같은 날짜·그룹의 기존 '+nrm+'행 교체)</span>':'')+(T.bad?' <span class="tag w">일자 오류 '+T.bad+'행 제외</span>':''));
+   continue}
+  const lo0=loHeaderRow(a0);
+  if(lo0>=0){if(!gs||!od){log.push('<span class="tag r">실패</span> '+E(f.name)+': 롯데온 리포트는 광고그룹과 날짜를 모두 지정한 뒤 올려주세요 (파일 안에 날짜가 없습니다)');continue}
+   const L=parseLo(a0,lo0,gs,od);if(L.err||!L.rows.length){log.push('<span class="tag r">실패</span> '+E(f.name)+': 롯데온 리포트 '+E(L.err||'읽을 수 있는 데이터 행이 없습니다'));continue}
+   if(!gl.includes(gs)){gl.push(gs);setMeta('adGroups',gl.slice())}
+   const ids=new Set(L.rows.map(r=>r.cid)),nb=rows.length;rows=rows.filter(r=>!(r.date===od&&(r.grp===gs||ids.has(String(r.cid)))));const rm=nb-rows.length;rows=rows.concat(L.rows);touched.push(od);
+   log.push('<span class="tag ok">완료</span> '+E(f.name)+' → <b>롯데온</b> '+od+' · ['+E(gs)+'] 상품 '+L.rows.length+'개 · 광고비 '+W(L.rows.reduce((q,r)=>q+r.cost,0))+' · 구매전환 매출 '+W(L.rows.reduce((q,r)=>q+r.rev,0))+' 반영'+(rm?' (기존 '+rm+'행 교체)':''));
    continue}
   const ch0=cjHeaderRow(a0);
   if(ch0>=0){if(!gs||!od){log.push('<span class="tag r">실패</span> '+E(f.name)+': CJ온스타일 리포트는 광고그룹과 날짜를 모두 지정한 뒤 올려주세요');continue}

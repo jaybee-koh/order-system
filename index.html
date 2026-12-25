@@ -2982,6 +2982,51 @@ function applyMallCols(){
 function mallRow(){
   return '<tr><td></td><td></td><td><b>쇼핑몰</b></td><td><select data-chg="cmall"><option value="">(선택 안 함)</option>'+mallList().map(m=>'<option value="'+esc(m)+'"'+(CL.mall===m?' selected':'')+'>'+esc(m)+'</option>').join('')+'<option value="__add">＋ 직접 입력…</option></select> <span class="mute small">(이 파일의 주문이 어느 쇼핑몰 것인지 선택)</span></td><td></td></tr>';
 }
+/* ===== 양식 변경·설정 불일치·수량 값 경고 ===== */
+function collectWarnings(){
+  if(!CL.sheets)return [];
+  const h=clHeaders(),H=h.map(norm),sig=sigOf(h),out=[];
+  const fields=curFields(CL.mall),names=(map,hd,k)=>(map[k]||[]).map(i=>hd[i]||'(빈 제목)').join('+');
+  /* 비교 기준: 이 쇼핑몰에서 마지막으로 저장한 설정. 기록이 없으면 예전 저장분 중 지금 파일과 가장 비슷한 것 */
+  let prev=CL.mall?S.meta['oprof:'+CL.mall]:null;
+  if(!prev&&CL.mall){
+    const list=Object.keys(S.meta).filter(k=>k.startsWith('omap:')&&S.meta[k.replace('omap:','omall:')]===CL.mall)
+      .map(k=>({h:k.slice(5).split('|'),map:S.meta[k]}));
+    const score=p=>p.h.join('|')===H.join('|')?1e9:p.h.filter(x=>H.includes(x)).length;
+    prev=list.sort((a,b)=>score(b)-score(a))[0]||null;
+  }
+  if(prev){
+    if(prev.h.join('|')!==H.join('|')){
+      const add=h.filter((x,i)=>!prev.h.includes(H[i])),del=prev.h.filter(x=>!H.includes(x));
+      out.push('<b>파일 양식이 바뀌었습니다.</b>'+(add.length?' 새 열: '+esc(add.join(', ')):'')+(del.length?' / 없어진 열: '+esc(del.join(', ')):'')+(!add.length&&!del.length?' 열 순서가 바뀌었습니다.':''));
+    }
+    fields.forEach(f=>{
+      const a=names(prev.map,prev.h,f.key),b=names(CL.map,H,f.key);
+      if(norm(a)!==norm(b))out.push('<b>'+esc(f.label)+'</b> 설정이 저장된 것과 다릅니다: '+esc(a||'(선택 안 함)')+' → <b>'+esc(names(CL.map,h,f.key)||'(선택 안 함)')+'</b>');
+    });
+  }else if(!S.meta[sig]){
+    out.push('<b>저장된 설정이 없는 양식입니다.</b> 자동으로 고른 열을 모두 확인하세요.'+(CL.mall?'':' (쇼핑몰을 선택하면 이전 설정과 비교합니다.)'));
+  }
+  if(fields.some(f=>f.key==='qty')){
+    let i=(CL.map.qty||[])[0];
+    if(mallBase(CL.mall)==='현대홈쇼핑'){const j=H.indexOf('요청수량');if(j>=0)i=j;}
+    if(i===undefined)out.push('<b>수량 열이 선택되지 않았습니다.</b> 모든 주문이 1개로 저장됩니다.');
+    else{
+      if(/클레임|여부|취소|반품|교환|환불|재고/.test(H[i]||''))out.push('<b>수량 열의 제목이 이상합니다:</b> '+esc(h[i]));
+      const bad=clRows().slice(CL.headerRow).filter(r=>r.some(v=>String(v==null?'':v).trim())&&!/^[1-9]\d*(\.0+)?$/.test(String(r[i]==null?'':r[i]).replace(/,/g,'').trim()));
+      if(bad.length)out.push('<b>수량이 숫자가 아닌 행이 '+bad.length+'건 있습니다</b> (예: "'+esc(String(bad[0][i]==null?'':bad[0][i]))+'"). 값에 따라 1개 등 잘못된 수량으로 저장됩니다.');
+    }
+  }
+  return out;
+}
+function warnBox(){
+  const w=collectWarnings();
+  return w.length?'<div class="notice" role="alert" style="margin:12px 0;border:2px solid #e03131;background:#fff5f5;color:#8a1c1c"><b style="font-size:15px">⚠ 저장하기 전에 확인하세요</b>'+w.map(x=>'<div style="margin-top:6px">'+x+'</div>').join('')+'</div>':'';
+}
+/* 저장 성공 시: 이 쇼핑몰의 마지막 설정을 기억 */
+async function saveProfile(){
+  if(CL.mall)await setMeta('oprof:'+CL.mall,{h:clHeaders().map(norm),map:JSON.parse(JSON.stringify(CL.map))});
+}
 function pgCollect(){
   let body='<div class="filebox"><input type="file" accept=".xlsx,.csv,.xls,.txt" data-chg="cfile"><div class="mute small" style="margin-top:6px">쇼핑몰에서 다운받은 주문내역 파일(엑셀/CSV)을 선택하세요.</div></div>';
   let orders=[];
@@ -2990,6 +3035,7 @@ function pgCollect(){
     body+='<div class="row" style="margin-top:12px"><span class="tag ok">불러옴</span><b>'+esc(CL.fileName)+'</b>'+
     (CL.sheets.length>1?'<span class="mute small">시트:</span><select data-chg="csheet">'+CL.sheets.map((s,i)=>'<option value="'+i+'"'+(i===CL.sheetIdx?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select>':'')+
     '<span class="mute small">제목 행:</span><input type="number" min="1" style="width:70px" value="'+CL.headerRow+'" data-chg="chdr"><span class="mute small">번째 줄</span></div>'+
+    warnBox()+
     '<h3 style="margin-top:16px">열 확인</h3><div class="mute small" style="margin-bottom:6px">자동으로 찾아 두었습니다. 틀린 항목만 바꿔주세요. 한 번 확인한 설정은 같은 양식의 파일에 다음에도 적용됩니다. [숨김]을 체크한 항목은 주문 확정 관리·주문확인처리 화면에 보이지 않지만 엑셀 다운로드에는 그대로 들어갑니다.</div>'+
     mapTableCollect(clHeaders(),CL.map,mallRow())+
     (function(){const sets=collectedSets(),n=orders.filter(o=>isCollected(o,sets)).length;return n?'<div class="notice" style="margin-top:14px"><b>이미 수집된 주문입니다.</b> 이 파일의 '+orders.length.toLocaleString()+'건 중 '+n.toLocaleString()+'건은 이미 수집된 주문번호라 저장할 때 제외됩니다.</div>':'';})()+
@@ -3270,6 +3316,8 @@ A.collectSave=async()=>{
   if(!CL.mall&&!confirm('"쇼핑몰"이 선택되지 않았습니다. 이대로 저장할까요?'))return;
   const list=extractOrders(clRows(),CL.headerRow-1,CL.map,CL.mall);
   if(!list.length){toast('저장할 주문이 없습니다.','err');return;}
+  const warns=collectWarnings();
+  if(warns.length&&!confirm('⚠ 확인이 필요합니다.\n\n- '+warns.map(x=>x.replace(/<[^>]+>/g,'').replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')).join('\n- ')+'\n\n미리보기의 수량을 확인하셨나요? 이대로 저장할까요?'))return;
   const sets=collectedSets(),seenLine=new Set();
   const now=new Date().toISOString(),day=localDate();
   const adds=[];let dup=0,auto=0,fill=0;
@@ -3308,14 +3356,14 @@ A.collectSave=async()=>{
   }
   if(upd.length){try{await putMany('orders',upd);rebuild();}catch(e){toast('저장 실패: '+e.message,'err',6000);return;}}
   if(!adds.length){
-    if(fill){try{await setMeta(sigOf(clHeaders()),CL.map);await setMeta(mallKey(clHeaders()),CL.mall);}catch(_){}toast('이미 수집된 주문입니다. 새로 수집된 주문은 없고, 기존 주문 '+fill.toLocaleString()+'건에 빠진 항목(상품주문번호·배송방법·판매아이디·현대홈쇼핑 판매가·매입가)을 채워 넣었습니다.','',7000);return;}
+    if(fill){try{await setMeta(sigOf(clHeaders()),CL.map);await setMeta(mallKey(clHeaders()),CL.mall);await saveProfile();}catch(_){}toast('이미 수집된 주문입니다. 새로 수집된 주문은 없고, 기존 주문 '+fill.toLocaleString()+'건에 빠진 항목(상품주문번호·배송방법·판매아이디·현대홈쇼핑 판매가·매입가)을 채워 넣었습니다.','',7000);return;}
     toast('이미 수집된 주문입니다. (같은 주문번호 '+dup.toLocaleString()+'건은 수집되지 않았습니다)','err',6000);return;
   }
   try{
     const freshOwn=ownNoAssign(adds);
     await putMany('orders',adds);S.orders.push(...adds);rebuild();
     if(freshOwn.length)await putMany('meta',freshOwn);
-    await setMeta(sigOf(clHeaders()),CL.map);await setMeta(mallKey(clHeaders()),CL.mall);
+    await setMeta(sigOf(clHeaders()),CL.map);await setMeta(mallKey(clHeaders()),CL.mall);await saveProfile();
     CL.sheets=null;CL.fileName='';
     CF.status=adds.length&&adds.length>auto?'none':'all';CF.from='';CF.to='';CF.page=0;CF.q='';
     route();
